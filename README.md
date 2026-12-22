@@ -70,8 +70,12 @@ When you first start the app, you're prompted to create an admin account.
 Make sure Docker is installed, then you can start the app from the root directory:
 
 ```sh
+cp .example.env .env
+# Set a long, random JWT_SECRET value in .env before starting
 docker compose up
 ```
+
+Compose passes `JWT_SECRET` from `.env` into the app container. The same `.env` setup applies to the alternative Compose files below.
 
 Various docker-compose configurations are available. Use `docker compose -f <file_name> up` to start the one you want:
 

@@ -5,6 +5,7 @@ services:
     volumes:
       - custom:/kutt/custom
     environment:
+        JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
         DB_CLIENT: pg
         DB_HOST: postgres
         DB_PORT: 5432
