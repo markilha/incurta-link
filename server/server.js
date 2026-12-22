@@ -30,13 +30,22 @@ require("./passport");
 // create express app
 const app = express();
 
+const isLocalDomain = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?$/i.test(
+  env.DEFAULT_DOMAIN
+);
+
 // this tells the express app that it's running behind a proxy server
 // and thus it should get the IP address from the proxy server
 if (env.TRUST_PROXY) {
   app.set("trust proxy", true);
 }
 
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: false,
+  // HSTS makes browsers upgrade local HTTP links to HTTPS, where no TLS
+  // server is configured for the local development instance.
+  hsts: isLocalDomain ? false : undefined,
+}));
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
