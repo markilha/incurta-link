@@ -36,10 +36,10 @@ async function createLinkTable(knex) {
         .integer("visit_count")
         .notNullable()
         .defaultTo(0);
-      table
-        .uuid("uuid")
-        .notNullable()
-        .defaultTo(knex.fn.uuid());
+      const uuid = table.uuid("uuid").notNullable();
+      if (!(knex.isD1 || knex.client?.driverName === "d1")) {
+        uuid.defaultTo(knex.fn.uuid());
+      }
       table.timestamps(false, true);
     });
   }
@@ -47,10 +47,10 @@ async function createLinkTable(knex) {
   const hasUUID = await knex.schema.hasColumn("links", "uuid");
   if (!hasUUID) {
     await knex.schema.alterTable("links", table => {
-      table
-        .uuid("uuid")
-        .notNullable()
-        .defaultTo(knex.fn.uuid());
+      const uuid = table.uuid("uuid").notNullable();
+      if (!(knex.isD1 || knex.client?.driverName === "d1")) {
+        uuid.defaultTo(knex.fn.uuid());
+      }
     });
   }
 }

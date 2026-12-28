@@ -26,10 +26,10 @@ async function createDomainTable(knex) {
         .inTable("users")
         .onDelete("SET NULL")
         .withKeyName("domains_user_id_foreign");
-      table
-        .uuid("uuid")
-        .notNullable()
-        .defaultTo(knex.fn.uuid());
+      const uuid = table.uuid("uuid").notNullable();
+      if (!(knex.isD1 || knex.client?.driverName === "d1")) {
+        uuid.defaultTo(knex.fn.uuid());
+      }
       table.timestamps(false, true);
       
     });

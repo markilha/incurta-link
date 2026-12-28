@@ -1,4 +1,4 @@
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 
 const PORT = 3000;
 const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
@@ -11,6 +11,7 @@ const APP_ENV_KEYS = [
   "LINK_LENGTH",
   "LINK_CUSTOM_ALPHABET",
   "TRUST_PROXY",
+  "DATABASE_PROVIDER",
   "DATABASE_URL",
   "REDIS_ENABLED",
   "REDIS_HOST",
@@ -54,6 +55,13 @@ export class KuttContainer extends DurableObject {
           .map((key) => [key, String(this.env[key])]),
       );
 
+      if (this.env.DATABASE_PROVIDER === "cloudflare-d1") {
+        await container.interceptOutboundHttp(
+          "kutt.d1",
+          this.ctx.exports.KuttD1Gateway({ props: {} }),
+        );
+      }
+
       container.start({
         image: container.images.base,
         instance: "basic",
@@ -93,6 +101,38 @@ export class KuttContainer extends DurableObject {
     const forwarded = new Request(url, request);
     forwarded.headers.delete("host");
     return port.fetch(forwarded);
+  }
+}
+
+export class KuttD1Gateway extends WorkerEntrypoint {
+  async fetch(request) {
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return new Response("Invalid JSON body", { status: 400 });
+    }
+
+    if (
+      typeof payload.sql !== "string" ||
+      !Array.isArray(payload.params) ||
+      !["all", "run"].includes(payload.method)
+    ) {
+      return new Response("Invalid D1 query payload", { status: 400 });
+    }
+
+    try {
+      let statement = this.env.KUTT_D1.prepare(payload.sql);
+      if (payload.params.length) statement = statement.bind(...payload.params);
+      const result = await statement[payload.method]();
+      return Response.json(result);
+    } catch (error) {
+      return Response.json({ error: error.message }, { status: 500 });
+    }
   }
 }
 

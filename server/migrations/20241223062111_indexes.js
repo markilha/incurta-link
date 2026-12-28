@@ -8,7 +8,7 @@ async function up(knex) {
     table.unique("apikey");
   });
   
-  await Promise.all([
+  const createIndexes = [
     knex.raw("CREATE INDEX IF NOT EXISTS links_domain_id_index ON links (domain_id);"),
     knex.raw("CREATE INDEX IF NOT EXISTS links_user_id_index ON links (user_id);"),
     knex.raw("CREATE INDEX IF NOT EXISTS links_address_index ON links (address);"),
@@ -17,7 +17,13 @@ async function up(knex) {
     knex.raw("CREATE INDEX IF NOT EXISTS domains_user_id_index ON domains (user_id);"),
     knex.raw("CREATE INDEX IF NOT EXISTS hosts_address_index ON hosts (address);"),
     knex.raw("CREATE INDEX IF NOT EXISTS visits_link_id_index ON visits (link_id);"),
-  ]);
+  ];
+
+  if (knex.client?.driverName === "d1") {
+    for (const query of createIndexes) await query;
+  } else {
+    await Promise.all(createIndexes);
+  }
 };
 
 /**

@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kutt-cloudflare-d1",
+  "main": "cloudflare-worker.js",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "DATABASE_PROVIDER": "cloudflare-d1"
+  },
+  "d1_databases": [
+    {
+      "binding": "KUTT_D1",
+      "database_name": "kutt",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "containers": [
+    {
+      "class_name": "KuttContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "KUTT_CONTAINER",
+        "class_name": "KuttContainer"
+      }
+    ]
+  },
+  "exports": {
+    "KuttContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}

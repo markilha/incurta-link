@@ -118,8 +118,11 @@ function getDifferenceFunction(type) {
 }
 
 function parseDatetime(date) {
-  // PostgreSQL returns date values as Date objects.
-  return date instanceof Date ? date : new Date(date + "Z");
+  if (date instanceof Date) return date;
+
+  const value = String(date);
+  if (/[zZ]$|[+-]\d{2}:\d{2}$/.test(value)) return new Date(value);
+  return new Date(`${value.replace(" ", "T")}Z`);
 }
 
 function parseTimestamps(item) {

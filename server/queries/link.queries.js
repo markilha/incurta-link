@@ -1,6 +1,8 @@
 const bcrypt = require("bcryptjs");
 
 const utils = require("../utils");
+const { concatWs } = require("../utils/knex");
+const { randomUUID } = require("node:crypto");
 const redis = require("../redis");
 const knex = require("../knex");
 const env = require("../env");
@@ -70,7 +72,7 @@ async function total(match, params) {
 
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', description, links.address, target, domains.address)"), 
+      concatWs(["description", "links.address", "target", "domains.address"]),
       "%" + params.search + "%"
     );
   }
@@ -100,7 +102,7 @@ async function totalAdmin(match, params) {
 
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', description, links.address, target)"),
+      concatWs(["description", "links.address", "target"]),
       "%" + params.search + "%"
     );
   }
@@ -128,7 +130,7 @@ async function get(match, params) {
   
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', description, links.address, target, domains.address)"), 
+      concatWs(["description", "links.address", "target", "domains.address"]),
       "%" + params.search + "%"
     );
   }
@@ -161,7 +163,7 @@ async function getAdmin(match, params) {
 
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', description, links.address, target)"),
+      concatWs(["description", "links.address", "target"]),
       "%" + params.search + "%"
     );
   }
@@ -215,7 +217,8 @@ async function create(params) {
       address: params.address,
       description: params.description || null,
       expire_in: params.expire_in || null,
-      target: params.target
+      target: params.target,
+      ...(knex.isD1 && { uuid: randomUUID() }),
     },
     "*"
   );

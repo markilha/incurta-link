@@ -1,5 +1,7 @@
+const { randomUUID } = require("node:crypto");
 const redis = require("../redis");
 const utils = require("../utils");
+const { concatWs } = require("../utils/knex");
 const knex = require("../knex");
 const env = require("../env");
 
@@ -37,6 +39,8 @@ async function add(params) {
     banned: !!params.banned,
     banned_by_id: params.banned_by_id
   };
+
+  if (!id && knex.isD1) newDomain.uuid = randomUUID();
 
   if (id) {
     await knex("domains").where("id", id).update({
@@ -148,7 +152,7 @@ async function getAdmin(match, params) {
 
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', domains.address, domains.homepage)"),
+      concatWs(["domains.address", "domains.homepage"]),
       "%" + params.search + "%"
     );
   }
@@ -186,7 +190,7 @@ async function totalAdmin(match, params) {
 
   if (params?.search) {
     query[knex.compatibleILIKE](
-      knex.raw("concat_ws(' ', domains.address, domains.homepage)"),
+      concatWs(["domains.address", "domains.homepage"]),
       "%" + params.search + "%"
     );
   }

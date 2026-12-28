@@ -24,7 +24,11 @@ const spec = {
   LINK_LENGTH: num({ default: 6 }),
   LINK_CUSTOM_ALPHABET: str({ default: "abcdefghkmnpqrstuvwxyzABCDEFGHKLMNPQRSTUVWXYZ23456789" }),
   TRUST_PROXY: bool({ default: true }),
-  DATABASE_URL: str(),
+  DATABASE_PROVIDER: str({
+    choices: ["postgres", "cloudflare-d1"],
+    default: "postgres",
+  }),
+  DATABASE_URL: str({ default: "" }),
   REDIS_ENABLED: bool({ default: false }),
   REDIS_HOST: str({ default: "127.0.0.1" }),
   REDIS_PORT: num({ default: 6379 }),
@@ -69,5 +73,9 @@ for (const key in spec) {
 }
 
 const env = cleanEnv(process.env, spec);
+
+if (env.DATABASE_PROVIDER === "postgres" && !env.DATABASE_URL) {
+  throw new Error("DATABASE_URL is required when DATABASE_PROVIDER=postgres");
+}
 
 module.exports = env;

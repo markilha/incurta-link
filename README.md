@@ -37,7 +37,7 @@
 - Created with self-host in mind:
   - Simple PostgreSQL setup with a connection string
   - Easy setup with no build step
-  - PostgreSQL database support
+  - PostgreSQL and Cloudflare D1 database support
   - Ability to disable registration and anonymous links
   - OpenID Connect (OIDC) login
 - Custom domain support
@@ -87,7 +87,7 @@ Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r
 
 The app is configured via environment variables. You can pass environment variables directly or create a `.env` file. View [`.example.env`](./.example.env) file for the list of configurations.
 
-`DATABASE_URL` is required to connect to PostgreSQL. `JWT_SECRET` is required in production; the remaining application settings are optional.
+`DATABASE_PROVIDER` selects `postgres` (default) or `cloudflare-d1` (Cloudflare deployment only). `DATABASE_URL` is required for PostgreSQL and is not used with D1. `JWT_SECRET` is required in production; the remaining application settings are optional.
 
 You can use files for each of the variables by appending `_FILE` to the name of the variable. Example: `JWT_SECRET_FILE=/path/to/secret_file`.
 
@@ -103,7 +103,8 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `DISALLOW_LOGIN_FORM` | Disable login with email and password. Only makes sense if OIDC is enabled. | `false` | `true` |
 | `DISALLOW_ANONYMOUS_LINKS` | Disable anonymous link creation | `true` | `false` |
 | `TRUST_PROXY` | If the app is running behind a proxy server like NGINX or Cloudflare and that it should get the IP address from that proxy server. If you're not using a proxy server then set this to false, otherwise users can override their IP address. | `true` | `false` |
-| `DATABASE_URL` | PostgreSQL connection string. Add `?sslmode=require` when TLS is required by your provider. | Required | `postgres://user:password@host:5432/kutt?sslmode=require` |
+| `DATABASE_PROVIDER` | Database backend: `postgres` or `cloudflare-d1` (the latter is available only through the Cloudflare Worker binding). | `postgres` | `cloudflare-d1` |
+| `DATABASE_URL` | PostgreSQL connection string. Required with `DATABASE_PROVIDER=postgres`; add `?sslmode=require` when TLS is required. | Required for PostgreSQL | `postgres://user:password@host:5432/kutt?sslmode=require` |
 | `POSTGRES_PASSWORD` | Password used by the PostgreSQL service in the bundled Docker Compose setup. | - | `a-long-random-password` |
 | `REDIS_ENABLED` | Whether to use Redis for cache | `false` | `true` |
 | `REDIS_HOST` | Redis connection host | `127.0.0.1` | `your-redis-host.com` |

@@ -5,10 +5,16 @@ if (!process.env.JWT_SECRET) {
 }
 
 const env = require("./server/env");
+const isD1 = env.DATABASE_PROVIDER === "cloudflare-d1";
 
 module.exports = {
-  client: "pg",
-  connection: env.DATABASE_URL,
+  client: isD1 ? require("./server/d1-client") : "pg",
+  connection: isD1
+    ? {
+        filename: "cloudflare-d1",
+        database: require("./server/d1-connection"),
+      }
+    : env.DATABASE_URL,
   useNullAsDefault: true,
   migrations: {
     tableName: "knex_migrations",
