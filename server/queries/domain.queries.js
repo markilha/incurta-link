@@ -44,12 +44,10 @@ async function add(params) {
       updated_at: params.updated_at || utils.dateToUTC(new Date())
     });
   } else {
-    // Mysql and sqlite don't support returning but return the inserted id by default
     const [createdDomain] = await knex("domains").insert(newDomain, "*");
     id = typeof createdDomain === "number" ? createdDomain : createdDomain.id;
   }
 
-  // Query domain instead of using returning as sqlite and mysql don't support it
   const domain = await knex("domains").where("id", id).first();
 
   if (env.REDIS_ENABLED) {

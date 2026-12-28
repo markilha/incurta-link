@@ -1,46 +1,53 @@
-# Deploying Kutt on Cloudflare
+# Implantar o Kutt na Cloudflare
 
-Kutt is a long-running Node.js/Express application, so deploy it with **Workers Containers**, not as a static Pages project. Workers Containers requires a Workers Paid plan and Docker running on the machine used for deployment.
+O Kutt é um servidor Node.js/Express. Para executá-lo na Cloudflare, use **Workers Containers**; o fluxo de build estático do Pages não executa esse servidor. Workers Containers exige o plano Workers Paid, Docker disponível durante o deploy e um PostgreSQL acessível pela internet.
 
-## Before deploying
+## Preparar
 
-1. Create a PostgreSQL database that is reachable from the public internet (with TLS enabled). The container filesystem is not a durable database, so do not use SQLite for production data.
-2. Install Docker Desktop and make sure Docker is running.
-3. Use Node.js 22 or newer and authenticate Wrangler with your Cloudflare account:
+1. Crie um banco PostgreSQL externo com TLS habilitado e acesso de rede a partir do container.
+2. Instale e inicie o Docker Desktop.
+3. Use Node.js 22 ou superior e autentique o Wrangler:
 
    ```powershell
    npx wrangler login
    ```
 
-## Configure secrets
+## Configurar secrets
 
-Set the database and app values as Worker secrets. Wrangler prompts for each value:
+Na raiz do repositório, defina os secrets. O Wrangler solicita o valor de cada um:
 
 ```powershell
 npx wrangler secret put JWT_SECRET
+npx wrangler secret put DATABASE_URL
 npx wrangler secret put DEFAULT_DOMAIN
-npx wrangler secret put DB_HOST
-npx wrangler secret put DB_PORT
-npx wrangler secret put DB_NAME
-npx wrangler secret put DB_USER
-npx wrangler secret put DB_PASSWORD
-npx wrangler secret put DB_SSL
 ```
 
-Use `DB_SSL=true` for a TLS PostgreSQL connection. `DEFAULT_DOMAIN` should be the hostname where Kutt will be served, without `https://` (for example `links.example.com`). `JWT_SECRET` should be a long random value. Optional Kutt settings can also be added as Worker variables or secrets; the Worker forwards the app settings it recognizes to the container.
+- `JWT_SECRET`: uma chave longa e aleatória.
+- `DATABASE_URL`: a URL fornecida pelo host PostgreSQL. Exemplo: `postgres://usuario:senha@host:5432/kutt?sslmode=require`.
+- `DEFAULT_DOMAIN`: o host público do Kutt, sem `https://`, como `links.exemplo.com`.
 
-## Deploy
+Se ainda não souber o endereço `workers.dev`, faça o primeiro deploy sem enviar tráfego, copie o endereço impresso pelo Wrangler, defina `DEFAULT_DOMAIN` e só então abra o site. O container recebe os secrets quando inicia.
 
-From the repository root:
+## Publicar
+
+No diretório raiz, com o Docker em execução:
 
 ```powershell
 npx wrangler deploy
 ```
 
-Wrangler builds the existing `Dockerfile`, publishes the container and Worker, and prints a `workers.dev` URL. The first container start can take a few minutes. Once it works, add the custom hostname under **Workers & Pages → kutt-cloudflare → Settings → Domains & Routes**.
+O Wrangler cria a imagem com o `Dockerfile` e publica o Worker `kutt-cloudflare`. A primeira inicialização pode levar alguns minutos. O container executa `npm run migrate` antes de iniciar o servidor.
 
-The container runs `npm run migrate` on startup, then starts Kutt. Keep the database credentials and `JWT_SECRET` set in the Worker environment. Do not put secret values in `wrangler.jsonc` or commit them to Git.
+Para acompanhar os logs do Worker:
 
-## Why the Pages build failed
+```powershell
+npx wrangler tail
+```
 
-The repository has no frontend build script or static output directory. Its `npm start` command starts an Express server and expects a database. Pages' normal static build flow does not run this server; Workers Containers provides the Docker runtime Kutt needs.
+Depois que o endereço `workers.dev` funcionar, você pode associar um domínio próprio no painel Cloudflare em **Workers & Pages → kutt-cloudflare → Settings → Domains & Routes**. Se trocar `DEFAULT_DOMAIN`, o container em execução pode precisar reiniciar para ler o novo secret.
+
+## Configuração do projeto
+
+O `wrangler.jsonc` declara o Durable Object e a imagem do container; `cloudflare-worker.js` encaminha os requests e passa `DATABASE_URL` e os demais settings permitidos ao processo Node.js. O armazenamento SQLite declarado no binding é usado internamente pelo Durable Object da Cloudflare; os dados do Kutt ficam no PostgreSQL configurado por `DATABASE_URL`.
+
+O projeto usa a política `durable_object` para iniciar o container sob demanda. Essa política está em beta público na documentação atual da Cloudflare.

@@ -2,15 +2,6 @@ require("dotenv").config();
 const { cleanEnv, num, str, bool } = require("envalid");
 const { readFileSync } = require("node:fs");
 
-const supportedDBClients = [
-  "pg",
-  "pg-native",
-  "sqlite3",
-  "better-sqlite3",
-  "mysql",
-  "mysql2"
-];
-
 // make sure custom alphabet is not empty
 if (process.env.LINK_CUSTOM_ALPHABET === "") {
   delete process.env.LINK_CUSTOM_ALPHABET;
@@ -33,16 +24,7 @@ const spec = {
   LINK_LENGTH: num({ default: 6 }),
   LINK_CUSTOM_ALPHABET: str({ default: "abcdefghkmnpqrstuvwxyzABCDEFGHKLMNPQRSTUVWXYZ23456789" }),
   TRUST_PROXY: bool({ default: true }),
-  DB_CLIENT: str({ choices: supportedDBClients, default: "better-sqlite3" }),
-  DB_FILENAME: str({ default: "db/data" }),
-  DB_HOST: str({ default: "localhost" }),
-  DB_PORT: num({ default: 5432 }),
-  DB_NAME: str({ default: "kutt" }),
-  DB_USER: str({ default: "postgres" }),
-  DB_PASSWORD: str({ default: "" }),
-  DB_SSL: bool({ default: false }),
-  DB_POOL_MIN: num({ default: 0 }),
-  DB_POOL_MAX: num({ default: 10 }),
+  DATABASE_URL: str(),
   REDIS_ENABLED: bool({ default: false }),
   REDIS_HOST: str({ default: "127.0.0.1" }),
   REDIS_PORT: num({ default: 6379 }),

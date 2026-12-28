@@ -35,9 +35,9 @@
 ## Key features
 
 - Created with self-host in mind:
-  - Zero configuration needed
+  - Simple PostgreSQL setup with a connection string
   - Easy setup with no build step
-  - Supporting various databases (SQLite, Postgres, MySQL)
+  - PostgreSQL database support
   - Ability to disable registration and anonymous links
   - OpenID Connect (OIDC) login
 - Custom domain support
@@ -56,13 +56,13 @@ Support the development of Kutt by making a donation or becoming an sponsor.
 
 ## Setup
 
-The only prerequisite is [Node.js](https://nodejs.org/) (version 20 or above). The default database is SQLite. You can optionally install Postgres or MySQL/MariaDB for the database or Redis for the cache. 
+The prerequisites are [Node.js](https://nodejs.org/) (version 20 or above) and a PostgreSQL database. Set `DATABASE_URL` in `.env` to the connection string from your database provider. Add `?sslmode=require` when your provider requires TLS. Redis can optionally be enabled for caching.
 
 When you first start the app, you're prompted to create an admin account.
 
 1. Clone this repository or [download the latest zip](https://github.com/thedevs-network/kutt/releases)
 2. Install dependencies: `npm install`
-3. Initialize database: `npm run migrate`
+3. Set `DATABASE_URL` in `.env`, then initialize the database: `npm run migrate`
 5. Start the app for development `npm run dev` or production `npm start`
 
 ## Docker
@@ -75,17 +75,7 @@ cp .example.env .env
 docker compose up
 ```
 
-Compose passes `JWT_SECRET` from `.env` into the app container. The same `.env` setup applies to the alternative Compose files below.
-
-Various docker-compose configurations are available. Use `docker compose -f <file_name> up` to start the one you want:
-
-- [`docker-compose.yml`](./docker-compose.yml): Default Kutt setup. Uses SQLite for the database.
-- [`docker-compose.sqlite-redis.yml`](./docker-compose.sqlite-redis.yml): Starts Kutt with SQLite and Redis.
-  - Required environment variable: `REDIS_ENABLED`
-- [`docker-compose.postgres.yml`](./docker-compose.postgres.yml): Starts Kutt with Postgres and Redis.
-  - Required environment variables: `REDIS_ENABLED`, `DB_PASSWORD`, `DB_NAME`, `DB_USER`
-- [`docker-compose.mariadb.yml`](./docker-compose.mariadb.yml): Starts Kutt with MariaDB and Redis.
-  - Required environment variables: `REDIS_ENABLED`, `DB_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PORT`
+The default Compose setup starts Kutt and PostgreSQL. Set `JWT_SECRET` and `POSTGRES_PASSWORD` in `.env` before running it. For direct Node.js use, set `DATABASE_URL` to a connection string reachable from the host.
 
 Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r/kutt/kutt).
 
@@ -97,7 +87,7 @@ Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r
 
 The app is configured via environment variables. You can pass environment variables directly or create a `.env` file. View [`.example.env`](./.example.env) file for the list of configurations.
 
-All variables are optional except `JWT_SECRET` which is required on production. 
+`DATABASE_URL` is required to connect to PostgreSQL. `JWT_SECRET` is required in production; the remaining application settings are optional.
 
 You can use files for each of the variables by appending `_FILE` to the name of the variable. Example: `JWT_SECRET_FILE=/path/to/secret_file`.
 
@@ -113,16 +103,8 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `DISALLOW_LOGIN_FORM` | Disable login with email and password. Only makes sense if OIDC is enabled. | `false` | `true` |
 | `DISALLOW_ANONYMOUS_LINKS` | Disable anonymous link creation | `true` | `false` |
 | `TRUST_PROXY` | If the app is running behind a proxy server like NGINX or Cloudflare and that it should get the IP address from that proxy server. If you're not using a proxy server then set this to false, otherwise users can override their IP address. | `true` | `false` |
-| `DB_CLIENT` |  Which database client to use. Supported clients: `pg` or `pg-native` for Postgres, `mysql2` for MySQL or MariaDB, `sqlite3` and `better-sqlite3` for SQLite. NOTE: `pg-native` and `sqlite3` are not installed by default, use `npm` to install them before use. | `better-sqlite3` | `pg` |
-| `DB_FILENAME` |  File path for the SQLite database. Only if you use SQLite. | `db/data` | `/var/lib/data` |
-| `DB_HOST` | Database connection host. Only if you use Postgres or MySQL. | `localhost` | `your-db-host.com` |
-| `DB_PORT` | Database port. Only if you use Postgres or MySQL. | `5432` (Postgres) | `3306` (MySQL) |
-| `DB_NAME` | Database name. Only if you use Postgres or MySQL. | `kutt` | `mydb` |
-| `DB_USER` | Database user. Only if you use Postgres or MySQL. | `postgres` | `myuser` |
-| `DB_PASSWORD` | Database password. Only if you use Postgres or MySQL. | - | `mypassword` |
-| `DB_SSL` | Whether use SSL for the database connection. Only if you use Postgres or MySQL. | `false` | `true` |
-| `DB_POOL_MIN` | Minimum number of database connection pools. Only if you use Postgres or MySQL. | `0` | `2` |
-| `DB_POOL_MAX` | Maximum number of database connection pools. Only if you use Postgres or MySQL. | `10` | `5` |
+| `DATABASE_URL` | PostgreSQL connection string. Add `?sslmode=require` when TLS is required by your provider. | Required | `postgres://user:password@host:5432/kutt?sslmode=require` |
+| `POSTGRES_PASSWORD` | Password used by the PostgreSQL service in the bundled Docker Compose setup. | - | `a-long-random-password` |
 | `REDIS_ENABLED` | Whether to use Redis for cache | `false` | `true` |
 | `REDIS_HOST` | Redis connection host | `127.0.0.1` | `your-redis-host.com` |
 | `REDIS_PORT` | Redis port | `6379` | `6379` |

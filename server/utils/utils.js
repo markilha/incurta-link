@@ -1,4 +1,4 @@
-const { differenceInDays, differenceInHours, differenceInMonths, differenceInMilliseconds, addDays, subHours, subDays, subMonths, subYears, format } = require("date-fns");
+const { differenceInDays, differenceInHours, differenceInMonths, differenceInMilliseconds, addDays, subHours, subDays, subMonths, subYears } = require("date-fns");
 const { customAlphabet } = require("nanoid");
 const crypto = require("node:crypto");
 const JWT = require("jsonwebtoken");
@@ -118,7 +118,7 @@ function getDifferenceFunction(type) {
 }
 
 function parseDatetime(date) {
-  // because postgres and mysql return date, sqlite returns formatted iso 8601 string in utc
+  // PostgreSQL returns date values as Date objects.
   return date instanceof Date ? date : new Date(date + "Z");
 }
 
@@ -130,20 +130,7 @@ function parseTimestamps(item) {
 }
 
 function dateToUTC(date) {
-  const dateUTC = date instanceof Date ? date.toISOString() : new Date(date).toISOString();
-
-  // format the utc date in 'YYYY-MM-DD hh:mm:ss' for SQLite
-  if (knex.isSQLite) {
-    return dateUTC.substring(0, 10) + " " + dateUTC.substring(11, 19);
-  }
-  
-  // mysql doesn't save time in utc, so format the date in local timezone instead
-  if (knex.isMySQL) {
-    return format(new Date(date), "yyyy-MM-dd HH:mm:ss");
-  }
-  
-  // return unformatted utc string for postgres
-  return dateUTC;
+  return date instanceof Date ? date.toISOString() : new Date(date).toISOString();
 }
 
 function getStatsPeriods(now) {

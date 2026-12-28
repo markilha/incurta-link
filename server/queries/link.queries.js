@@ -220,7 +220,6 @@ async function create(params) {
     "*"
   );
 
-  // mysql doesn't return the whole link, but rather the id number only
   // so we need to fetch the link ourselves
   if (typeof link === "number") {
     link = await knex("links").where("id", link).first();

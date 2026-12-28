@@ -160,10 +160,7 @@ async function getAdmin(match, params) {
   
   query.leftJoin(
     knex("domains")
-    .select("user_id", knex.isMySQL
-      ? knex.raw("group_concat(address SEPARATOR ', ') AS domains")
-      : knex.raw("string_agg(address, ', ') AS domains")
-    )
+    .select("user_id", knex.raw("string_agg(address, ', ') AS domains"))
     .groupBy("user_id").as("d"),
     "users.id",
     "d.user_id"
@@ -196,10 +193,7 @@ async function totalAdmin(match, params) {
     query.andWhere("domains", params?.domains ? "is not" : "is", null);
     query.leftJoin(
       knex("domains")
-        .select("user_id", knex.isMySQL
-          ? knex.raw("group_concat(address SEPARATOR ', ') AS domains")
-          : knex.raw("string_agg(address, ', ') AS domains")
-        )
+        .select("user_id", knex.raw("string_agg(address, ', ') AS domains"))
         .groupBy("user_id").as("d"),
       "users.id",
       "d.user_id"
@@ -229,7 +223,6 @@ async function create(params) {
     banned: params.banned ?? false,
   }, "*");
 
-  // mysql doesn't return the whole user, but rather the id number only
   // so we need to fetch the user ourselves
   if (typeof user === "number") {
     user = await knex("users").where("id", user).first();

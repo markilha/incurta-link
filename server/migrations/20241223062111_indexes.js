@@ -1,7 +1,3 @@
-const env = require("../env");
-
-const isMySQL = env.DB_CLIENT === "mysql" || env.DB_CLIENT === "mysql2";
-
 /**
  * @param { import("knex").Knex } knex
  * @returns { Promise<void> }
@@ -12,20 +8,15 @@ async function up(knex) {
     table.unique("apikey");
   });
   
-  // IF NOT EXISTS is not available on MySQL So if you're
-  // using MySQL you should make sure you don't have these indexes already 
-  const ifNotExists = isMySQL ? "" : "IF NOT EXISTS";
-
-  // create them separately because one string with break lines didn't work on MySQL
   await Promise.all([
-    knex.raw(`CREATE INDEX ${ifNotExists} links_domain_id_index ON links (domain_id);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} links_user_id_index ON links (user_id);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} links_address_index ON links (address);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} links_expire_in_index ON links (expire_in);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} domains_address_index ON domains (address);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} domains_user_id_index ON domains (user_id);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} hosts_address_index ON hosts (address);`),
-    knex.raw(`CREATE INDEX ${ifNotExists} visits_link_id_index ON visits (link_id);`),
+    knex.raw("CREATE INDEX IF NOT EXISTS links_domain_id_index ON links (domain_id);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS links_user_id_index ON links (user_id);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS links_address_index ON links (address);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS links_expire_in_index ON links (expire_in);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS domains_address_index ON domains (address);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS domains_user_id_index ON domains (user_id);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS hosts_address_index ON hosts (address);"),
+    knex.raw("CREATE INDEX IF NOT EXISTS visits_link_id_index ON visits (link_id);"),
   ]);
 };
 

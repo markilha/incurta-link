@@ -3,13 +3,29 @@ services:
     build:
       context: .
     volumes:
-       - db_data_sqlite:/var/lib/kutt
-       - custom:/kutt/custom
+      - custom:/kutt/custom
     environment:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
-      DB_FILENAME: "/var/lib/kutt/data.sqlite"
+      DATABASE_URL: postgres://kutt:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/kutt
     ports:
       - 3000:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:18-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: kutt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kutt
+    volumes:
+      - db_data_pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kutt -d kutt"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 volumes:
-  db_data_sqlite:
+  db_data_pg:
   custom:

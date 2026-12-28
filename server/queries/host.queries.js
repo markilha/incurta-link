@@ -40,12 +40,10 @@ async function add(params) {
       updated_at: params.updated_at || utils.dateToUTC(new Date())
     });
   } else {
-    // Mysql and sqlite don't support returning but return the inserted id by default
     const [createdHost] = await knex("hosts").insert(newHost, "*");
     id = typeof createdHost === "number" ? createdHost : createdHost.id;
   }
 
-  // Query domain instead of using returning as sqlite and mysql don't support it
   const host = await knex("hosts").where("id", id);
 
   if (env.REDIS_ENABLED) {
